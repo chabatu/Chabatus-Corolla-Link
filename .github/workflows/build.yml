@@ -13,8 +13,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Zip dosyasini ac
-        run: unzip -o CorollaLink.zip
+      - name: Projeyi hazirla
+        run: |
+          echo "Depodaki dosyalar:"
+          ls -la
+          if ! find . -name settings.gradle -not -path './.git/*' | grep -q .; then
+            Z=$(ls *.zip 2>/dev/null | head -1)
+            if [ -z "$Z" ]; then
+              echo "HATA: Depoda zip dosyasi ya da proje klasoru bulunamadi."
+              exit 1
+            fi
+            echo "Aciliyor: $Z"
+            unzip -o "$Z"
+          fi
+          F=$(find . -name settings.gradle -not -path './.git/*' | head -1)
+          D=$(dirname "$F")
+          echo "Proje klasoru: $D"
+          echo "PROJE_DIR=$D" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
@@ -28,10 +43,10 @@ jobs:
           gradle-version: '8.14.3'
 
       - name: APK derle
-        working-directory: CorollaLink
+        working-directory: ${{ env.PROJE_DIR }}
         run: |
           gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../CorollaLink.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CorollaLink.apk"
 
       - uses: actions/upload-artifact@v4
         with:
